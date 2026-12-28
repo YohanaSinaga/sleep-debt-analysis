@@ -1,21 +1,7 @@
-# Analisis Sleep Debt dan Screen Time Menggunakan Genetic Algorithm dan Decision Tree
 
-## Deskripsi Proyek
+# Analisis Sleep Debt dan Screen Time
 
-Proyek ini merupakan implementasi penelitian untuk menganalisis hubungan antara kebiasaan penggunaan smartphone sebelum tidur dengan kualitas tidur serta melakukan klasifikasi kategori *sleep debt* menggunakan algoritma **Genetic Algorithm (GA)** dan **Decision Tree**.
-
-Penelitian ini menggunakan dataset *Sleep Debt & Screen Time: Late Night Phone Habits* dari Kaggle. Genetic Algorithm digunakan untuk melakukan seleksi fitur, sedangkan Decision Tree digunakan sebagai algoritma klasifikasi untuk memprediksi kategori *sleep debt*.
-
-Selain itu, dilakukan tuning parameter dan Ablation Study untuk mengetahui pengaruh setiap komponen terhadap performa model.
-
-## Tujuan Penelitian
-
-1. Menganalisis hubungan antara penggunaan smartphone sebelum tidur dengan indikator kualitas tidur.
-2. Menerapkan Genetic Algorithm untuk memilih fitur yang relevan.
-3. Mengimplementasikan Decision Tree untuk mengklasifikasikan kategori sleep debt.
-4. Melakukan tuning parameter untuk memperoleh konfigurasi model terbaik.
-5. Membandingkan performa model dengan dan tanpa Genetic Algorithm.
-6. Melakukan Ablation Study untuk mengetahui kontribusi setiap fitur terhadap hasil klasifikasi.
+Proyek ini merupakan tugas mata kuliah **Kecerdasan Artifisial** yang menganalisis hubungan kebiasaan penggunaan smartphone sebelum tidur dengan karakteristik tidur, serta menerapkan **Genetic Algorithm (GA)** untuk seleksi fitur dan **Decision Tree** untuk klasifikasi kategori *sleep debt*.
 
 ## Dataset
 
@@ -23,34 +9,182 @@ Dataset yang digunakan:
 
 **Sleep Debt & Screen Time: Late Night Phone Habits**
 
-Sumber: Kaggle
+Sumber: [Kaggle – Sleep Debt &amp; Screen Time: Late Night Phone Habits](https://www.kaggle.com/datasets/samartalwar/sleep-debt-and-screen-time-late-night-phone-habits)
 
-Link dataset:
-https://www.kaggle.com/datasets/samartalwar/sleep-debt-and-screen-time-late-night-phone-habits
+Karakteristik dataset:
 
-Informasi dataset:
+- Jumlah observasi: 8.500 baris
+- Jumlah variabel: 18 kolom
+- Target klasifikasi: `sleep_debt_category`
+- Kategori target: `Mild Deficit`, `Moderate Debt`, `Optimal Recovery`, dan `Severe Sleep Debt`
+- Pemeriksaan awal pada notebook: tidak ditemukan missing values maupun baris duplikat.
 
-| Keterangan             | Jumlah |
-| ---------------------- | -----: |
-| Jumlah data            |  8.500 |
-| Jumlah kolom           |     18 |
-| Jumlah fitur awal      |     10 |
-| Jumlah kategori target |      4 |
-| Missing values         |      0 |
-| Data duplikat          |      0 |
+## Tujuan
 
-Target klasifikasi yang digunakan adalah `sleep_debt_category`, dengan empat kategori:
+1. Memahami karakteristik dataset dan pola penggunaan smartphone sebelum tidur.
+2. Mengeksplorasi distribusi variabel dan hubungan antarindikator tidur.
+3. Mengukur korelasi antara durasi penggunaan smartphone dengan indikator tidur.
+4. Memilih subset fitur menggunakan Genetic Algorithm.
+5. Membangun model klasifikasi Decision Tree.
+6. Mengevaluasi model dan menguji kontribusi fitur melalui *Ablation Study*.
 
-- Mild Deficit
-- Moderate Debt
-- Optimal Recovery
-- Severe Sleep Debt
+## Alur Analisis
 
-## Teknologi dan Library
+1. **Data Understanding** – memeriksa ukuran, tipe data, nilai kosong, dan duplikasi.
+2. **Exploratory Data Analysis (EDA)** – statistik deskriptif, distribusi variabel, visualisasi, dan korelasi.
+3. **Penentuan fitur dan target** – menggunakan 10 fitur awal dan `sleep_debt_category` sebagai target.
+4. **Pembagian data** – data dibagi menjadi 80% training dan 20% testing dengan `stratify=y` dan `random_state=42`.
+5. **Preprocessing** – One-Hot Encoding dilakukan setelah pembagian data. Kolom hasil encoding pada data testing diselaraskan dengan data training.
+6. **Seleksi fitur dengan Genetic Algorithm** – mencari kombinasi fitur dengan fitness Macro F1 dari Decision Tree menggunakan 3-fold Stratified Cross-Validation pada data training.
+7. **Tuning Decision Tree** – menguji 100 kombinasi parameter menggunakan GridSearchCV dan 5-fold Stratified Cross-Validation pada data training.
+8. **Evaluasi model final** – melatih model dengan parameter terbaik dan mengevaluasi pada data testing.
+9. **Ablation Study** – membandingkan sistem baseline dengan skenario penghilangan fitur/komponen menggunakan pembagian data dan parameter model yang sama.
 
-Proyek ini dikembangkan menggunakan Python dan Jupyter Notebook.
+## Konfigurasi Genetic Algorithm
 
-Library yang digunakan:
+| Parameter        | Nilai                                    |
+| ---------------- | ---------------------------------------- |
+| Ukuran populasi  | 20                                       |
+| Jumlah generasi  | 10                                       |
+| Mutation rate    | 0,05                                     |
+| Metode seleksi   | Tournament selection (ukuran turnamen 3) |
+| Crossover        | One-point crossover                      |
+| Elitism          | 1 individu terbaik dipertahankan         |
+| Evaluator        | Decision Tree (`max_depth=10`)         |
+| Validasi fitness | 3-fold Stratified Cross-Validation       |
+| Fitness          | Macro F1-score                           |
+| Random seed      | 42                                       |
+
+GA memilih **14 fitur dari 23 fitur hasil encoding**, dengan fitness terbaik **0,6278**.
+
+## Tuning Decision Tree
+
+GridSearchCV menguji 100 kombinasi dari parameter berikut:
+
+- `criterion`: `gini`, `entropy`
+- `max_depth`: 3, 5, 7, 10, 15
+- `min_samples_leaf`: 1, 5, 10, 20, 50
+- `class_weight`: `None`, `balanced`
+
+Validasi menggunakan 5-fold Stratified Cross-Validation dengan Macro F1 sebagai metrik penilaian. Data testing tidak digunakan untuk memilih parameter.
+
+Parameter terbaik yang diperoleh:
+
+| Parameter            | Nilai terbaik |
+| -------------------- | ------------- |
+| `criterion`        | `gini`      |
+| `max_depth`        | `5`         |
+| `min_samples_leaf` | `20`        |
+| `class_weight`     | `None`      |
+| Mean Macro F1 CV     | `0,6459`    |
+
+## Hasil Model Final
+
+Model final menggunakan 14 fitur hasil GA dan parameter Decision Tree terbaik dari GridSearchCV.
+
+| Metrik                   |  Hasil |
+| ------------------------ | -----: |
+| Accuracy                 | 0,7135 |
+| Precision Macro          | 0,6982 |
+| Recall Macro             | 0,6511 |
+| Macro F1                 | 0,6670 |
+| Recall Severe Sleep Debt | 0,5426 |
+
+Macro F1 digunakan sebagai metrik utama karena distribusi kelas target tidak seimbang. Recall untuk kelas `Severe Sleep Debt` juga diperhatikan karena kelas tersebut memiliki jumlah data paling sedikit.
+
+## Ablation Study
+
+Semua skenario menggunakan data training/testing yang sama dan parameter Decision Tree terbaik hasil GridSearchCV.
+
+| Skenario                              | Jumlah fitur | Accuracy | Macro F1 | Recall Severe |
+| ------------------------------------- | -----------: | -------: | -------: | ------------: |
+| Baseline GA + Decision Tree           |           14 |   0,7135 |   0,6670 |        0,5426 |
+| S1 – Tanpa GA                        |           23 |   0,7135 |   0,6670 |        0,5426 |
+| S2 – Tanpa `bedtime_phone_minutes` |           13 |   0,5835 |   0,3680 |        0,0853 |
+| S3 – Tanpa Chronotype                |           12 |   0,5624 |   0,3974 |        0,3876 |
+| S4 – Tanpa Occupation Type           |           11 |   0,6859 |   0,6377 |        0,5194 |
+| S5 – Tanpa fitur kategorikal         |            4 |   0,5359 |   0,3709 |        0,3798 |
+
+Hasil menunjukkan bahwa penghilangan `bedtime_phone_minutes` menghasilkan penurunan Macro F1 paling besar. Penghilangan seluruh fitur kategorikal dan chronotype juga menurunkan performa model.
+
+S1 memperoleh skor yang sama dengan baseline, tetapi menggunakan 23 fitur, sedangkan baseline menggunakan 14 fitur. Dengan demikian, pada pengujian ini GA mengurangi jumlah fitur tanpa menurunkan performa model.
+
+## Struktur Folder
+
+Susunan folder yang disarankan agar path dataset pada notebook dapat digunakan:
+
+```text
+project/
+├── data/
+│   └── bedtime_screentime_sleep_debt.csv
+├── notebook/
+│   └── analisis_sleep_debt_revisi_v2.ipynb
+└── README.md
+```
+
+Notebook membaca dataset dengan path relatif:
+
+```python
+pd.read_csv("../data/bedtime_screentime_sleep_debt.csv")
+```
+
+Jika susunan folder berbeda, sesuaikan path pada cell pembacaan dataset.
+
+## Instalasi dan Cara Menjalankan
+
+### 1. Persiapan lingkungan
+
+Disarankan menggunakan Python 3.10 atau lebih baru.
+
+Buat virtual environment (opsional):
+
+```bash
+python -m venv .venv
+```
+
+Aktifkan pada Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Aktifkan pada Linux/macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+### 2. Instal dependensi
+
+```bash
+pip install pandas numpy matplotlib seaborn scikit-learn jupyter
+```
+
+### 3. Siapkan dataset
+
+Unduh dataset dari Kaggle dan letakkan file CSV pada folder `data/` sesuai struktur folder di atas.
+
+### 4. Jalankan notebook
+
+Dari direktori `notebook/`, jalankan:
+
+```bash
+jupyter notebook
+```
+
+Buka `analisis_sleep_debt_revisi_v2.ipynb`, lalu jalankan seluruh cell secara berurutan dari awal hingga akhir.
+
+## Catatan Metodologis dan Keterbatasan
+
+- GA menggunakan Decision Tree dengan `max_depth=10` sebagai evaluator fitness, sedangkan model final menggunakan parameter hasil GridSearchCV. Seleksi fitur dan tuning parameter dilakukan secara bertahap, bukan secara bersamaan.
+- Fitness GA menggunakan Macro F1 dan belum memberikan penalti eksplisit terhadap jumlah fitur.
+- Encoding dilakukan setelah train-test split dan kolom testing diselaraskan dengan kolom training. Untuk pengembangan lebih lanjut, preprocessing dapat dibuat dalam pipeline menggunakan `ColumnTransformer` dan `OneHotEncoder`.
+- Evaluasi akhir menggunakan satu pembagian data dengan `random_state=42`; hasil dapat berubah pada pembagian data yang berbeda.
+- Prosedur ini belum menggunakan nested cross-validation.
+- Definisi pembentukan label `sleep_debt_category` belum diverifikasi secara langsung dari dokumentasi resmi dataset. Karena itu, potensi target leakage belum dapat dipastikan sepenuhnya.
+- Korelasi menunjukkan hubungan statistik, bukan bukti sebab-akibat.
+
+## Teknologi
 
 - Python
 - Pandas
@@ -60,220 +194,9 @@ Library yang digunakan:
 - Scikit-learn
 - Jupyter Notebook
 
-## Struktur Proyek
-
-```text
-sleep-debt-analysis/
-│
-├── notebooks/
-│   └── analisis_sleep_debt_revisi.ipynb
-│
-├── README.md
-│
-└── requirements.txt
-```
-
-Keterangan:
-
-- `notebooks/`: Berisi notebook utama yang memuat proses analisis data, preprocessing, seleksi fitur, pemodelan, evaluasi, dan Ablation Study.
-- `README.md`: Dokumentasi proyek.
-- `requirements.txt`: Daftar library Python yang dibutuhkan.
-
-## Tahapan Penelitian
-
-### 1. Data Understanding
-
-Melakukan pemeriksaan awal terhadap dataset, meliputi:
-
-- Melihat struktur dan ukuran dataset.
-- Memeriksa tipe data.
-- Memeriksa missing values.
-- Memeriksa data duplikat.
-- Memahami distribusi variabel.
-
-### 2. Exploratory Data Analysis (EDA)
-
-Melakukan eksplorasi data untuk mengetahui pola dan hubungan antarvariabel melalui:
-
-- Statistik deskriptif.
-- Visualisasi distribusi data.
-- Analisis korelasi Pearson.
-- Scatter plot hubungan penggunaan smartphone dengan indikator tidur.
-
-Beberapa hasil korelasi Pearson:
-
-| Hubungan Variabel                                | Korelasi |
-| ------------------------------------------------ | -------: |
-| Bedtime Phone Minutes dan Total Sleep Hours      |  -0,5544 |
-| Bedtime Phone Minutes dan Sleep Latency          |     0,86 |
-| Bedtime Phone Minutes dan Next Day Fatigue Score |     0,71 |
-| Bedtime Phone Minutes dan Morning Alarm Snoozes  |     0,65 |
-
-### 3. Preprocessing
-
-Tahapan preprocessing meliputi:
-
-- Pemilihan 10 fitur awal.
-- Pemisahan fitur dan target.
-- One-Hot Encoding pada fitur kategorikal.
-- Pembagian data training dan testing menggunakan rasio 80:20.
-- Stratified splitting untuk mempertahankan proporsi kelas.
-
-Hasil preprocessing:
-
-| Data                          | Jumlah |
-| ----------------------------- | -----: |
-| Data Training                 |  6.800 |
-| Data Testing                  |  1.700 |
-| Jumlah Fitur setelah Encoding |     23 |
-
-### 4. Seleksi Fitur Menggunakan Genetic Algorithm
-
-Genetic Algorithm digunakan untuk mencari kombinasi fitur terbaik berdasarkan nilai Macro F1 dari Decision Tree dengan 3-fold Stratified Cross-Validation pada data training.
-
-Konfigurasi Genetic Algorithm:
-
-| Parameter       |               Nilai |
-| --------------- | ------------------: |
-| Population Size |                  20 |
-| Generations     |                  10 |
-| Mutation Rate   |                0,05 |
-| Tournament Size |                   3 |
-| Crossover       | One-Point Crossover |
-| Elitism         |           Digunakan |
-
-Hasil seleksi fitur:
-
-- Fitur awal: 23
-- Fitur terpilih: 14
-- Best Fitness: 0,6278
-
-### 5. Tuning Parameter Decision Tree
-
-Setelah seleksi fitur, dilakukan pencarian parameter `max_depth` menggunakan 5-fold Stratified Cross-Validation.
-
-Nilai yang diuji:
-
-`max_depth = [3, 5, 7, 10, 15]`
-
-Hasil tuning menunjukkan bahwa `max_depth=5` memperoleh rata-rata Macro F1 terbaik sebesar 0,6378.
-
-### 6. Pemodelan dan Evaluasi
-
-Model final menggunakan:
-
-- Algoritma: Decision Tree
-- Seleksi fitur: Genetic Algorithm
-- Jumlah fitur: 14
-- Max Depth: 5
-
-Hasil evaluasi pada data testing:
-
-| Metrik                   |  Hasil |
-| ------------------------ | -----: |
-| Accuracy                 | 0,7153 |
-| Precision Macro          | 0,7064 |
-| Recall Macro             | 0,6486 |
-| Macro F1                 | 0,6680 |
-| Recall Severe Sleep Debt | 0,5271 |
-
-Evaluasi juga dilakukan menggunakan classification report dan confusion matrix untuk mengetahui kemampuan model dalam memprediksi setiap kategori sleep debt.
-
-### 7. Ablation Study
-
-Ablation Study dilakukan untuk mengetahui kontribusi komponen dan fitur terhadap performa klasifikasi.
-
-Skenario pengujian:
-
-| Skenario | Pengujian                   |
-| -------- | --------------------------- |
-| Baseline | GA + Decision Tree          |
-| S1       | Tanpa Genetic Algorithm     |
-| S2       | Tanpa bedtime_phone_minutes |
-| S3       | Tanpa chronotype            |
-| S4       | Tanpa occupation_type       |
-| S5       | Tanpa fitur kategorikal     |
-
-Ringkasan hasil Ablation Study:
-
-| Skenario                         | Accuracy | Macro F1 |
-| -------------------------------- | -------: | -------: |
-| Baseline GA + Decision Tree      |   0,6800 |   0,6233 |
-| S1 - Tanpa GA                    |   0,6882 |   0,6322 |
-| S2 - Tanpa bedtime_phone_minutes |   0,5618 |   0,3808 |
-| S3 - Tanpa chronotype            |   0,5100 |   0,4188 |
-| S4 - Tanpa occupation_type       |   0,6394 |   0,5820 |
-| S5 - Tanpa fitur kategorikal     |   0,5118 |   0,3971 |
-
-Hasil menunjukkan bahwa penghilangan fitur `bedtime_phone_minutes` menghasilkan penurunan performa paling besar. Hal ini menunjukkan pentingnya fitur tersebut dalam proses klasifikasi pada eksperimen ini.
-
-**Catatan:** Ablation Study menggunakan konfigurasi baseline `max_depth=10` agar perbandingan skenario menggunakan parameter yang sama. Hasil tersebut berbeda dari model final yang telah melalui tuning parameter `max_depth=5`.
-
-## Kesimpulan
-
-Berdasarkan eksperimen yang dilakukan, Genetic Algorithm berhasil mengurangi jumlah fitur dari 23 menjadi 14 fitur. Namun, pada konfigurasi baseline, pengurangan fitur tersebut belum meningkatkan performa dibandingkan Decision Tree yang menggunakan seluruh fitur.
-
-Setelah dilakukan tuning parameter, model final Decision Tree dengan 14 fitur hasil Genetic Algorithm dan `max_depth=5` memperoleh Accuracy sebesar 71,53% dan Macro F1 sebesar 66,80%.
-
-Hasil penelitian juga menunjukkan bahwa `bedtime_phone_minutes` memiliki kontribusi penting dalam klasifikasi kategori sleep debt berdasarkan hasil feature importance dan Ablation Study.
-
-## Keterbatasan Penelitian
-
-Beberapa keterbatasan yang perlu diperhatikan:
-
-1. Definisi pembentukan target `sleep_debt_category` belum diverifikasi sepenuhnya dari dokumentasi resmi dataset.
-2. One-Hot Encoding pada eksperimen dilakukan sebelum pembagian data training dan testing, sehingga terdapat potensi kebocoran informasi pada preprocessing.
-3. Evaluasi dilakukan menggunakan satu pembagian data dengan `random_state=42`.
-4. Proses seleksi fitur dan tuning parameter belum menggunakan nested cross-validation.
-5. Genetic Algorithm belum memberikan penalti eksplisit terhadap jumlah fitur.
-6. Korelasi antarvariabel tidak membuktikan hubungan sebab-akibat.
-
-## Cara Menjalankan Proyek
-
-### 1. Clone Repository
-
-```bash
-git clone https://github.com/USERNAME/NAMA-REPOSITORY.git
-```
-
-### 2. Masuk ke Folder Proyek
-
-```bash
-cd NAMA-REPOSITORY
-```
-
-### 3. Buat Virtual Environment
-
-```bash
-python -m venv .venv
-```
-
-### 4. Aktifkan Virtual Environment
-
-Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-### 5. Install Library
-
-```bash
-pip install -r requirements.txt
-```
-
-### 6. Jalankan Jupyter Notebook
-
-```bash
-jupyter notebook
-```
-
-Buka file:
-
-`notebooks/analisis_sleep_debt_revisi.ipynb`
-
-Pastikan dataset sudah tersedia dan path dataset pada notebook sudah disesuaikan dengan lokasi penyimpanan dataset.
-
-## Lisensi
-
-Proyek ini dibuat untuk keperluan akademik dan pembelajaran dalam penerapan Artificial Intelligence, khususnya seleksi fitur menggunakan Genetic Algorithm dan klasifikasi menggunakan Decision Tree.
+## Penulis
+
+Kelompok 7 – Mata Kuliah Kecerdasan Artifisial
+Program Studi Informatika
+Telkom University Surabaya
+2026
